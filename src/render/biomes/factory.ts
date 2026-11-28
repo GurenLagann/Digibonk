@@ -240,7 +240,10 @@ export function buildFactoryCore(): BiomeView {
   const height = terraces(0xc0de06, 1.2, 2, 3);
   const { r, mat4, scatter, floorRects } = helpers(0xc0de06, height);
 
-  const placa = loadTexture(ID, 'placa', GROUND / 8), tecido = loadTexture(ID, 'tecido', 1), engr = loadTexture(ID, 'engrenagens', 1);
+  const placa = loadTexture(ID, 'placa', GROUND / 8), tecido = loadTexture(ID, 'tecido', 1);
+  // objetos em low-poly: grafite com faces chapadas, um pouco mais claros que o chão para ler no escuro
+  const flat = (color = 0xffffff) => bag.mat(new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  const ink = inkMaterial(bag, 0x050807);
 
   // chão: placas pretas + piso trançado + grade de neon verde rente ao chão
   const ground = groundMesh(bag, height, bag.mat(new THREE.MeshLambertMaterial({ map: placa, color: 0x8c949a })), GROUND);
@@ -259,9 +262,9 @@ export function buildFactoryCore(): BiomeView {
     instanced(bag, 'floor-neon', d, neon, flatDecals(height, lines)));
 
   // obstáculos: engrenagens gigantes (tree) e consoles (rock)
-  const gearMat = bag.mat(new THREE.MeshLambertMaterial({ map: engr, color: 0x9aa4a0 }));
-  const gearFaded = bag.mat(new THREE.MeshLambertMaterial({ map: engr, color: 0x9aa4a0, transparent: true, opacity: 0.3, depthWrite: false }));
-  const consoleMat = bag.mat(new THREE.MeshLambertMaterial({ map: engr, color: 0x5a6460 }));
+  const gearMat = flat();
+  const gearFaded = bag.mat(new THREE.MeshLambertMaterial({ flatShading: true, transparent: true, opacity: 0.3, depthWrite: false }));
+  const consoleMat = flat(0x5c6662);
   const screenMat = bag.mat(new THREE.MeshBasicMaterial({ color: 0x46ff8a }));
   const gears: Crown[] = [], consoles: THREE.Matrix4[] = [], screens: THREE.Matrix4[] = [];
   const box = unitBox(bag);
@@ -269,7 +272,7 @@ export function buildFactoryCore(): BiomeView {
     const rot = r() * Math.PI * 2;
     if (o.kind === 'tree') {
       const k = o.r * 0.95 + 0.4; // raio externo ≈ k; altura total ≈ 2,3k
-      gears.push({ x: o.x, y: 1.15 * k + height(o.x, o.z), z: o.z, r: 1.25 * k, m: mat4(o.x, 0, o.z, rot, k), c: new THREE.Color().setHSL(0.38, 0.1, 0.8 + r() * 0.2) });
+      gears.push({ x: o.x, y: 1.15 * k + height(o.x, o.z), z: o.z, r: 1.25 * k, m: mat4(o.x, 0, o.z, rot, k), c: new THREE.Color().setHSL(0.4, 0.06, 0.47 + r() * 0.1) });
     } else {
       const w = o.r * 1.3, h = 0.8 + o.r * 0.5;
       consoles.push(mat4(o.x, 0, o.z, rot, w, h, w));
@@ -277,11 +280,14 @@ export function buildFactoryCore(): BiomeView {
       screens.push(mat4(sx, h * 0.95 + height(o.x, o.z) - height(sx, sz), sz, rot, w * 0.75, 0.04, w * 0.4));
     }
   }
-  const gearFade = new FadeCrowns(bag, 'gear', gearGeometry(bag), gearMat, gearFaded, gears);
-  group.add(gearFade.opaque, gearFade.faded, instanced(bag, 'console', consoleGeometry(bag), consoleMat, consoles), instanced(bag, 'console-screen', box, screenMat, screens));
+  const gearGeo = gearGeometry(bag), consoleGeo = consoleGeometry(bag);
+  const gearFade = new FadeCrowns(bag, 'gear', gearGeo, gearMat, gearFaded, gears);
+  const gearInk = new InkCrowns(bag, 'gear-ink', gearGeo, ink, gearFade, 1.05);
+  group.add(gearFade.opaque, gearFade.faded, gearInk.mesh,
+    instanced(bag, 'console', consoleGeo, consoleMat, consoles), instanced(bag, 'console-ink', hull(bag, consoleGeo, 1.07), ink, consoles), instanced(bag, 'console-screen', box, screenMat, screens));
 
   // borda: paredões pretos com filetes verdes e colunas claras, por lado
-  const wallMat = bag.mat(new THREE.MeshLambertMaterial({ map: placa, color: 0x3a4044 }));
+  const wallMat = flat(0x2e3438);
   const pillarMat = bag.mat(new THREE.MeshLambertMaterial({ color: 0xd8dcd8 }));
   const stripMat = bag.mat(new THREE.MeshBasicMaterial({ color: 0x3dff7a }));
   for (const k of SIDES) {
@@ -302,12 +308,14 @@ export function buildFactoryCore(): BiomeView {
   // decoração baixa: luminárias verdes, feixes de cabo, respiros, caixas escuras
   const lampMat = bag.mat(new THREE.MeshBasicMaterial({ color: 0x7affb0 }));
   const cableMat = bag.mat(new THREE.MeshLambertMaterial({ color: 0x2a3034 }));
-  const crateMat = bag.mat(new THREE.MeshLambertMaterial({ map: engr, color: 0x48524e }));
+  const crateMat = flat();
+  const crates = scatter(80, (x, z) => mat4(x, 0, z, r() * 6.28, 0.6 + r() * 0.5, 0.5 + r() * 0.6, 0.6 + r() * 0.5));
   const lampGeo = merged(bag, [new THREE.CylinderGeometry(0.08, 0.12, 0.7, 6).translate(0, 0.35, 0), new THREE.SphereGeometry(0.16, 8, 6).translate(0, 0.8, 0)]);
   group.add(
     instanced(bag, 'decor-lamp', lampGeo, lampMat, scatter(70, (x, z) => mat4(x, 0, z, 0, 1)), true),
     instanced(bag, 'decor-cable', bag.geo(new THREE.CylinderGeometry(0.14, 0.14, 1, 6).rotateZ(Math.PI / 2).translate(0, 0.14, 0)), cableMat, scatter(90, (x, z) => mat4(x, 0, z, r() * 6.28, 2.5 + r() * 3, 1, 1)), true),
-    instanced(bag, 'decor-crate', box, crateMat, scatter(80, (x, z) => mat4(x, 0, z, r() * 6.28, 0.6 + r() * 0.5, 0.5 + r() * 0.6, 0.6 + r() * 0.5)), true),
+    colorsAt(instanced(bag, 'decor-crate', box, crateMat, crates, true), i => tint(0x4c5652, i, 0.02, 0.05)),
+    instanced(bag, 'decor-crate-ink', hull(bag, box, 1.1), ink, crates, true),
   );
 
   // escuro, com névoa esverdeada e silhueta de máquinas ao longe
@@ -325,7 +333,7 @@ export function buildFactoryCore(): BiomeView {
     light: { sky: 0xb8ffd8, ground: 0x203028, hemi: 1.15, sun: 0xd8ffe8, sunIntensity: 0.75 },
     update(_time, camPos, target) {
       near.position.set(camPos.x, 0, camPos.z);
-      gearFade.update(camPos, target);
+      if (gearFade.update(camPos, target)) gearInk.update();
     },
     dispose() { bag.dispose(); },
   };
