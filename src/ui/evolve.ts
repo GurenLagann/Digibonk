@@ -10,6 +10,7 @@ import { h, STAGE_NAMES, STAT_SHORT } from './dom';
 import { setActiveModal, type Modal } from './modal';
 import { portrait } from './portrait';
 import { chip } from './theme';
+import { keyLabel } from './keys';
 
 /** só evoluções já descobertas abrem a tela (as secretas evoluem sozinhas) */
 export function canEvolve(run: RunState) { return knownAvailable(run.prog, { save: run.save, phase: run.phase.phase }).length > 0 || canMature(run.prog); }
@@ -100,9 +101,9 @@ export function showEvolve(root: HTMLElement, run: RunState, onDone: (formId: st
         slot)),
     h('div', { class: 'evo-foot' },
       h('button', { type: 'button', class: 'b2-btn secondary', onclick: () => refuse() },
-        h('span', { class: 'b2-btn-label' }, 'Agora não'), h('span', { class: 'b2-key' }, 'Esc')),
+        h('span', { class: 'b2-btn-label' }, 'Agora não'), h('span', { class: 'b2-key' }, keyLabel('pause'))),
       h('button', { type: 'button', class: 'b2-btn evo-go', onclick: () => accept() },
-        goLabel, h('span', { class: 'b2-key' }, 'Enter'))));
+        goLabel, h('span', { class: 'b2-key' }, keyLabel('confirm')))));
   root.append(screen);
 
   function select(i: number) {
@@ -159,7 +160,7 @@ export function showBlindEvolve(root: HTMLElement, run: RunState, onDone: (formI
     h('div', { class: 'evo-mysteries' }, ...cards),
     h('div', { class: 'evo-foot' },
       h('button', { type: 'button', class: 'b2-btn evo-go', onclick: () => accept() },
-        h('span', { class: 'b2-btn-label' }, 'Digievoluir!'), h('span', { class: 'b2-key' }, 'Enter'))));
+        h('span', { class: 'b2-btn-label' }, 'Digievoluir!'), h('span', { class: 'b2-key' }, keyLabel('confirm')))));
   root.append(screen);
 
   function select(i: number) {
@@ -170,9 +171,9 @@ export function showBlindEvolve(root: HTMLElement, run: RunState, onDone: (formI
   function accept() {
     if (closed) return;
     const id = chooseBlind(run, sel);
-    if (!id) return;
+    if (!id && run.blindChoice) return; // índice inválido: a escolha continua aberta
     m.close();
-    onDone(id);
+    if (id) onDone(id);
   }
   select(0);
 
@@ -181,6 +182,7 @@ export function showBlindEvolve(root: HTMLElement, run: RunState, onDone: (formI
     close() { if (!closed) { closed = true; screen.remove(); } },
     handle(input: Input) {
       if (closed) return;
+      if (!run.blindChoice) return m.close(); // opções descartadas (debug trocou a forma): fecha em vez de travar
       if (input.pressed('left') || input.pressed('up')) select(sel - 1);
       if (input.pressed('right') || input.pressed('down')) select(sel + 1);
       for (const [a, i] of [['opt1', 0], ['opt2', 1], ['opt3', 2]] as const) {

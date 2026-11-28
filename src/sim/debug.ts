@@ -11,6 +11,7 @@ import { openPortal } from './zone';
 export function debugEvolve(r: RunState, formId: string): void {
   const from = r.prog.formId;
   applyForm(r.prog, formId);
+  r.blindChoice = null; // as opções eram da forma antiga
   if (FORMS[from]?.evolutions.some(e => e.to === formId)) { discover(r.save, edgeId(from, formId)); storeSave(r.save, r.storage); }
   r.evo.reset();
   syncHp(r);

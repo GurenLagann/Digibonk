@@ -2,6 +2,7 @@ import type { Action, Input } from '../core/input';
 import { h } from './dom';
 import { setActiveModal, type Modal } from './modal';
 import { portrait } from './portrait';
+import { keyLabel } from './keys';
 
 /** cor da moldura: ciano golpe novo, verde melhorar, roxo carta, amarelo status */
 export type TamerCardKind = 'learn' | 'upgrade' | 'card' | 'stat';
@@ -21,7 +22,7 @@ export interface TamerCardsSpec {
   cards: (TamerCardSpec & { onPick(): void })[];
   extra?: { label: string; onPick(): void };
   /** ações extras com usos limitados (level up: atualizar/pular/banir); `onUse` recebe a carta selecionada */
-  tools?: { label: string; action: Action; key: string; count: number; onUse(sel: number): void }[];
+  tools?: { label: string; action: Action; count: number; onUse(sel: number): void }[];
 }
 
 /** duração do "Card Slash!" (a carta passa pelo leitor) antes de aplicar a escolha */
@@ -59,10 +60,10 @@ export function showTamerCards(root: HTMLElement, spec: TamerCardsSpec): Modal {
     return h('div', { class: 'tc-slot', onclick: () => pick(i), onmouseenter: () => select(i) }, el);
   });
   const extraBtn = spec.extra ? h('button', { type: 'button', class: 'b2-btn secondary tc-extra', onclick: () => discard() },
-    h('span', { class: 'b2-btn-label' }, spec.extra.label), h('span', { class: 'b2-key' }, 'Esc')) : null;
+    h('span', { class: 'b2-btn-label' }, spec.extra.label), h('span', { class: 'b2-key' }, keyLabel('pause'))) : null;
   const tools = (spec.tools ?? []).map(t => {
     const b = h('button', { type: 'button', class: 'b2-btn secondary tc-tool', onclick: () => use(t) },
-      h('span', { class: 'b2-btn-label' }, t.label), h('b', { class: 'tc-count' }, String(t.count)), h('span', { class: 'b2-key' }, t.key)) as HTMLButtonElement;
+      h('span', { class: 'b2-btn-label' }, t.label), h('b', { class: 'tc-count' }, String(t.count)), h('span', { class: 'b2-key' }, keyLabel(t.action))) as HTMLButtonElement;
     b.disabled = t.count <= 0;
     return b;
   });

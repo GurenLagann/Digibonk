@@ -17,3 +17,6 @@ function build(): Obstacle[] {
   return out;
 }
 export const MAP_OBSTACLES: readonly Obstacle[] = build();
+
+/** ponto a pelo menos `margin` da borda de todo obstáculo (para baús, Digi Data e fragmentos não nascerem dentro) */
+export const clearOfObstacles = (x: number, z: number, margin = 2) => MAP_OBSTACLES.every(o => Math.hypot(o.x - x, o.z - z) >= o.r + margin);

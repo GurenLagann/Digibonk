@@ -14,6 +14,7 @@ import { findEdge } from '../sim/discovery';
 import { RELICS } from '../data/relics';
 import { pathLabel, reqKeyText } from './evoText';
 import { damagePanel } from './damage';
+import { keyLabel } from './keys';
 
 const num = (label: string, value: string, extra?: HTMLElement | null) =>
   h('div', { class: 'res-num' }, h('div', { class: 'b2-label' }, label), h('b', {}, value), extra ?? null);
@@ -87,7 +88,7 @@ export function showResults(root: HTMLElement, run: RunState, onAgain: () => voi
         unlocked.length ? h('div', { class: 'b2-panel res-unlock' },
           h('div', { class: 'b2-label' }, 'Novo parceiro liberado!'), ...unlocked) : null)),
     h('div', { class: 'res-foot' },
-      btn('Menu', 'Esc', 'b2-btn secondary res-menu', onMenu),
+      btn('Menu', keyLabel('pause'), 'b2-btn secondary res-menu', onMenu),
       btn('Jogar de novo', '1', 'b2-btn res-again', onAgain)));
   root.append(screen);
 

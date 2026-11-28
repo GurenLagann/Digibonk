@@ -2,7 +2,7 @@ import type { App } from '../app';
 import type { SaveData } from '../core/save';
 import { showBuild } from './build';
 import { partnerRecord } from '../core/save';
-import { edgeId, isDiscovered, revealedKeys } from '../sim/discovery';
+import { edgeId, isDiscovered, reqKeys, revealedKeys } from '../sim/discovery';
 import { reqKeyText } from './evoText';
 import { CARDS } from '../data/cards';
 import { FORMS } from '../data/forms';
@@ -14,6 +14,7 @@ import { h, STAGE_NAMES, STAT_NAMES, STAT_SHORT } from './dom';
 import { setActiveModal, type Modal } from './modal';
 import { portrait } from './portrait';
 import { btn, chip, panel } from './theme';
+import { keyLabel } from './keys';
 
 const COLS = 4;
 const STAT_KEYS = ['hp', 'atk', 'def', 'spd', 'brain'] as const;
@@ -59,11 +60,11 @@ export function showPartnerSelect(root: HTMLElement, app: App, save: SaveData, o
       portrait(p.childForm, { size: 64, silhouette: p.locked }), h('span', { class: 'ps-name' }, name));
   });
   const detail = h('div', { class: 'b2-panel tick ps-detail' });
-  const buildBtn = btn('Build', '2 / E', () => openBuild());
+  const buildBtn = btn('Build', `${keyLabel('opt2')} / ${keyLabel('evolve')}`, () => openBuild());
   buildBtn.classList.add('ps-build');
-  const pickBtn = opts.mode === 'pick' ? btn('Escolher parceiro!', 'Enter', () => confirm()) : null;
+  const pickBtn = opts.mode === 'pick' ? btn('Escolher parceiro!', keyLabel('confirm'), () => confirm()) : null;
   const screen = h('div', { class: 'b2-screen ps-screen' },
-    h('div', { class: 'ps-head' }, btn('Voltar', 'Esc', () => leave(), true),
+    h('div', { class: 'ps-head' }, btn('Voltar', keyLabel('pause'), () => leave(), true),
       h('h1', { class: 'b2-title' }, opts.mode === 'pick' ? 'Escolha seu parceiro' : 'Parceiros')),
     detail,
     h('div', { class: 'b2-panel ps-grid' }, ...cells),
@@ -91,7 +92,9 @@ export function showPartnerSelect(root: HTMLElement, app: App, save: SaveData, o
       const id = edgeId(f.id, e.to);
       if (isDiscovered(save, id)) return [h('div', { class: 'ps-evo' }, `${FORMS[e.to]?.name ?? e.to} · ${reqText(e.req)}`)];
       const rev = revealedKeys(save, id);
-      return rev.length ? [h('div', { class: 'ps-evo secret' }, `→ ??? · ${rev.map(k => reqKeyText(e.req, k)).join(' e ')}`)] : [];
+      // como no HUD: "· ???" no fim enquanto restar requisito oculto
+      const hidden = reqKeys(e.req).some(k => !rev.includes(k));
+      return rev.length ? [h('div', { class: 'ps-evo secret' }, `→ ??? · ${rev.map(k => reqKeyText(e.req, k)).join(' e ')}${hidden ? ' · ???' : ''}`)] : [];
     });
     detail.append(
       h('div', { class: 'ps-id' },

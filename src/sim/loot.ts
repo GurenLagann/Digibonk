@@ -7,6 +7,7 @@ import { PARTNERS } from '../data/partners';
 import { T } from '../data/tuning';
 import type { CardDef, ItemDef } from '../data/types';
 import type { Enemy } from './director';
+import { clearOfObstacles } from './map';
 
 export interface Pickup { id: number; x: number; z: number; kind: 'xp' | 'card' | 'item' | 'heal' | 'fragment' | 'digidata' | 'bits'; value: number; ref?: string;
   /** velocidade do ímã (u/s) depois que o item foi puxado; ausente = parado no chão */
@@ -58,6 +59,7 @@ export function placeChests(phase: number, rng: Rng, free = T.CHESTS.FREE, paid 
     const x = (rng.next() * 2 - 1) * lim, z = (rng.next() * 2 - 1) * lim;
     if (Math.hypot(x, z) < 15) continue;
     if (out.some(c => Math.hypot(c.x - x, c.z - z) < 15)) continue;
+    if (!clearOfObstacles(x, z)) continue;
     const n = out.length;
     out.push({ id: phase * 100 + n, x, z, opened: false, kind: n < free ? 'free' : n < free + paid ? 'paid' : 'cursed' });
   }

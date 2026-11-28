@@ -120,3 +120,10 @@ test('debugOpenZone abre um portal em cima do jogador e não reabre dentro da Di
   r.zone = {} as never;
   expect(debugOpenZone(r)).toBe(false);
 });
+
+test('debugEvolve durante a escolha às cegas descarta as opções da forma antiga', () => {
+  const r = createRun({ partnerId: 'veemon', seed: 1, save: defaultSave(), storage: null });
+  r.blindChoice = ['exveemon', 'veedramon'];
+  debugEvolve(r, 'imperialdramon_fm');
+  expect(r.blindChoice).toBeNull();
+});

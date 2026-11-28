@@ -1,5 +1,6 @@
 import type { Action, Input } from '../core/input';
 import { h } from './dom';
+import { keyLabel } from './keys';
 
 export interface ChoiceOption { title: string; body?: string; tag?: string; onPick: () => void }
 export interface ChoiceSpec {
@@ -25,7 +26,7 @@ export function showChoice(root: HTMLElement, spec: ChoiceSpec): Modal {
   let sel = 0, closed = false;
   const cards = all.map((o, i) => {
     const isExtra = o === spec.extra;
-    const key = isExtra ? 'Esc' : i < 3 ? String(i + 1) : null;
+    const key = isExtra ? keyLabel('pause') : i < 3 ? String(i + 1) : null;
     return h('button', { class: isExtra ? 'b2-btn secondary cm-extra' : 'cm-opt', type: 'button', onclick: () => pick(i), onmouseenter: () => select(i) },
       o.tag ? h('span', { class: 'b2-label' }, o.tag) : null,
       h('span', { class: 'cm-text' }, h('b', {}, o.title), o.body ? h('small', {}, o.body) : null),

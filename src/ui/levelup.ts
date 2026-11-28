@@ -120,9 +120,9 @@ export function showLevelUp(root: HTMLElement, run: RunState) {
     cards: offers.map((o, i) => ({ ...offerCard(run, o), onPick: () => chooseOffer(run, i) })),
     // as teclas mostradas são as padrão (F/X/Z); a tela reabre sozinha com as ofertas novas
     tools: [
-      { label: 'Atualizar', action: 'reroll', key: 'F', count: run.levelTools.reroll, onUse: () => { rerollOffers(run); } },
-      { label: 'Pular', action: 'skip', key: 'X', count: run.levelTools.skip, onUse: () => { const g = skipOffer(run); if (g) toast(autoGainText([g])); } },
-      { label: 'Banir', action: 'ban', key: 'Z', count: run.levelTools.ban, onUse: sel => { banOffer(run, sel); } },
+      { label: 'Atualizar', action: 'reroll', count: run.levelTools.reroll, onUse: () => { rerollOffers(run); } },
+      { label: 'Pular', action: 'skip', count: run.levelTools.skip, onUse: () => { const g = skipOffer(run); if (g) toast(autoGainText([g])); } },
+      { label: 'Banir', action: 'ban', count: run.levelTools.ban, onUse: sel => { banOffer(run, sel); } },
     ],
   });
 }

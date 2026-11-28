@@ -1,5 +1,5 @@
 {
-  "atualizado": "20/11/2026",
+  "atualizado": "28/11/2026",
   "planos": [
     {
       "n": "Plano 1",
@@ -178,17 +178,13 @@
     ]
   ],
   "ajustes": [
-    "Digi Data e baús podem cair dentro de obstáculos.",
-    "Cartas \"???\" da escolha às cegas vêm sempre na mesma ordem; embaralhar.",
-    "Forçar evolução pelo debug durante a escolha às cegas trava o jogo (só debug).",
-    "Árvore da seleção de parceiro não mostra o \"???\" final quando restam requisitos ocultos."
+    "Nenhum bug conhecido no momento (os 5 da lista anterior foram corrigidos em 28/11)."
   ],
   "abertos": [
     "Quase-mortes do ramo sombrio (3, 8 e 12) foram chute: calibrar jogando.",
     "Digi Data só sorteia linhas de parceiros liberados (ajuste da revisão; o pedido original era \"qualquer\").",
     "Vazamentos aceitos do design: \"Caminho Greymon\" revela que existe caminho até o Greymon; o número de cartas \"???\" revela quantas opções há.",
     "Servidor para ranking online: decidido para depois (hoje é SQLite local).",
-    "Teclas mostradas nos botões de atualizar/pular/banir são as padrão (F/X/Z), mesmo se o jogador trocar a tecla.",
     "Maturidade do Guilmon: decidir depois (Gallantmon Modo Carmesim pede Grani na franquia).",
     "VictoryGreymon e Magnamon entraram sem sprite (Imperialdramon PM já tem, da DW Wiki).",
     "Zona Digital: só abre ao derrotar guardião (missões de guardião, fase 2+); inimigos comuns quase todos Vírus, então as ondas variam pouco de atributo.",

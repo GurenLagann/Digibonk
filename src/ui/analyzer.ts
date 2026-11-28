@@ -11,6 +11,7 @@ import { setActiveModal, type Modal } from './modal';
 import { reqText } from './partnerSelect';
 import { portrait } from './portrait';
 import { btn, chip } from './theme';
+import { keyLabel } from './keys';
 
 /** teto das barras de status: maior status base entre todas as formas (barra nunca passa de 100%) */
 const STAT_MAX = Object.fromEntries(STAT_KEYS.map(k => [k, Math.max(1, ...Object.values(FORMS).map(f => f.baseStats[k]))])) as Record<keyof Stats, number>;
@@ -76,7 +77,7 @@ export function showAnalyzer(root: HTMLElement, save: SaveData, back: () => void
   function leave() { if (closed) return; m.close(); back(); }
 
   const screen = h('div', { class: 'b2-screen an-screen' },
-    h('div', { class: 'an-head' }, btn('Voltar', 'Esc', () => leave(), true), h('h1', { class: 'b2-title' }, 'Digimon Analyzer'),
+    h('div', { class: 'an-head' }, btn('Voltar', keyLabel('pause'), () => leave(), true), h('h1', { class: 'b2-title' }, 'Digimon Analyzer'),
       h('div', { class: 'an-count' }, h('span', { class: 'b2-label' }, `Descobertas ${data.known}/${data.total}`),
         h('div', { class: 'b2-bar' }, h('i', { style: `width:${Math.round(data.known / Math.max(1, data.total) * 100)}%` })))),
     h('div', { class: 'an-body' }, list, card));

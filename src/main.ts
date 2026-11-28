@@ -30,6 +30,7 @@ import { showAltar } from './ui/altars';
 import { damagePanel } from './ui/damage';
 import { showLevelUp } from './ui/levelup';
 import { prettyCode, showCredits, showPause, showSettings } from './ui/menus';
+import { setKeySource } from './ui/keys';
 import { showResults } from './ui/results';
 import { showRecords } from './ui/records';
 import { showLab } from './ui/lab';
@@ -48,6 +49,7 @@ addEventListener('resize', resize);
 const save = loadSave();
 sanitizeDiscovery(save); // descarta evoluções/pistas que não existem mais nos dados
 const input = createInput(window, () => (navigator.getGamepads ? [...navigator.getGamepads()] : []), save.bindings, () => document.pointerLockElement === canvas);
+setKeySource(input.codesFor); // rótulos das teclas nos botões seguem o remapeamento
 input.setCamera(save.camera);
 const orbit = new OrbitCamera(camera);
 const debug = import.meta.env.DEV ? new URLSearchParams(location.search).get('debug')?.split(',') ?? [] : [];

@@ -4,6 +4,7 @@ import { LAB_LIST } from '../data/lab';
 import { h } from './dom';
 import { setActiveModal, type Modal } from './modal';
 import { btn, panel } from './theme';
+import { keyLabel } from './keys';
 
 /** Laboratório: gasta Cristais 💠 em melhorias permanentes. ↑↓ escolhe, confirmar compra, Esc/Voltar sai. */
 export function showLab(root: HTMLElement, save: SaveData, back: () => void, storage?: Storage | null): Modal {
@@ -38,7 +39,7 @@ export function showLab(root: HTMLElement, save: SaveData, back: () => void, sto
   const screen = h('div', { class: 'b2-screen lab-screen' },
     h('div', { class: 'lab-head' }, h('h1', { class: 'b2-title' }, 'Laboratório'),
       panel(h('span', { class: 'b2-label' }, 'Cristais'), balance),
-      btn('Voltar', 'Esc', () => { if (!closed) { m.close(); back(); } }, true)),
+      btn('Voltar', keyLabel('pause'), () => { if (!closed) { m.close(); back(); } }, true)),
     list,
     h('div', { class: 'b2-label lab-hint' }, '↑ ↓ escolher · Enter comprar · Esc voltar'));
   render();

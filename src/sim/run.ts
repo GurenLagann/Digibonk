@@ -10,12 +10,12 @@ import { gainItem, levelUpOwnedCard, maxedCards, offerPassive, replacePassive, s
 import { newCombatState, stepCombat, type CombatState } from './combat';
 import { newBossState, stepBoss } from './boss';
 import { difficulty, EnemyPool, stepDirector, type DirectorState } from './director';
-import { evolve, EvoNotifier, mature } from './evolution';
+import { availableEvolutions, evolve, EvoNotifier, mature } from './evolution';
 import { buildPrefs, pathTarget, type OfferPrefs } from './build';
 import { FORMS } from '../data/forms';
 import { discover, drawPool, edgeId, isDiscovered, knownAvailable, revealedKeys, reveal, secretAvailable, withoutReveals, type ReqKey, type Reveal } from './discovery';
 import { attract, chestPrice, collect, dropOnKill, eggsForPartner, eligibleCards, eligibleItems, placeChests, rollChest, type Chest, type Pickup } from './loot';
-import { MAP_OBSTACLES } from './map';
+import { clearOfObstacles, MAP_OBSTACLES } from './map';
 import { newPhase, stepPhase, type PhaseState } from './phase';
 import { addXp, applyOffer, autoGain, newPlayerProg, nothingToImprove, offerKey, rollOffers, trackNearDeath, type LevelOffer, type PlayerProg } from './progression';
 import { SpatialHash } from './spatial';
@@ -126,7 +126,7 @@ function placeDigiData(r: RunState) {
   const lim = T.MAP_HALF - 8;
   for (let placed = 0, tries = 0; placed < n && tries < 1000; tries++) {
     const x = (r.dataRng.next() * 2 - 1) * lim, z = (r.dataRng.next() * 2 - 1) * lim;
-    if (Math.hypot(x, z) < 15) continue;
+    if (Math.hypot(x, z) < 15 || !clearOfObstacles(x, z)) continue;
     r.pickups.push({ id: r.nextPickupId++, x, z, kind: 'digidata', value: 0 });
     placed++;
   }
@@ -447,7 +447,7 @@ export function stepRun(r: RunState, input: InputState, dt: number): RunEvent[] 
     doEvolve(r, secret[0]); ev.push({ type: 'formDiscovered', formId: secret[0] });
     return ev;
   }
-  if (secret.length > 1) { r.blindChoice = secret; return ev; }
+  if (secret.length > 1) { r.blindChoice = shuffled(secret, r.rng); return ev; }
   const avail = knownAvailable(r.prog, ctx);
   if (r.evo.update(avail).length) ev.push({ type: 'evolutionAvailable', forms: avail });
   // nível infinito: sem nada para melhorar, cada nível vira um ganho automático, sem abrir a tela
@@ -617,11 +617,20 @@ export function banOffer(r: RunState, index: number): boolean {
 /** save como o HUD deve ver: sem as pistas de Digi Data desta partida (essas só aparecem no resultado) */
 export function hudSave(r: RunState): SaveData { return withoutReveals(r.save, r.digiDataThisRun); }
 
-/** escolha às cegas: evolui para a opção `index` e devolve a forma (null se índice inválido) */
+/** Fisher–Yates com o rng da partida: a carta 1 não pode ser sempre a mesma forma */
+function shuffled<T>(arr: readonly T[], rng: Rng): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) { const j = rng.int(0, i); [out[i], out[j]] = [out[j], out[i]]; }
+  return out;
+}
+
+/** escolha às cegas: evolui para a opção `index` e devolve a forma (null se índice inválido ou se a opção não vale
+ *  mais para a forma atual, por exemplo depois de um debugEvolve; nesse caso a escolha é descartada) */
 export function chooseBlind(r: RunState, index: number): string | null {
   const id = r.blindChoice?.[index];
   if (!id) return null;
   r.blindChoice = null;
+  if (!availableEvolutions(r.prog, { save: r.save, phase: r.phase.phase }).includes(id)) return null;
   doEvolve(r, id);
   return id;
 }

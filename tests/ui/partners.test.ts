@@ -2,7 +2,7 @@
 import { reqText, showPartnerSelect } from '../../src/ui/partnerSelect';
 import { defaultSave } from '../../src/core/save';
 import { discoverAll } from '../helpers';
-import { discover, reveal } from '../../src/sim/discovery';
+import { discover, reqKeys, reveal } from '../../src/sim/discovery';
 import { PARTNERS } from '../../src/data/partners';
 import { FORMS } from '../../src/data/forms';
 import { MOVES } from '../../src/data/moves';
@@ -118,6 +118,13 @@ describe('árvore de evoluções secreta', () => {
     expect(setup('pick', ['agumon'], s).detail()).not.toContain('Greymon');
     discover(s, 'agumon->greymon');
     expect(setup('pick', ['agumon'], s).detail()).toContain('Greymon · Nv');
+  });
+  test('secreta com requisito ainda oculto termina em "· ???"; com tudo revelado, não', () => {
+    const s = defaultSave(); reveal(s, { edge: 'agumon->greymon', key: 'level' });
+    const lv = FORMS.agumon.evolutions[0].req.minLevel;
+    expect(setup('pick', ['agumon'], s).detail()).toContain(`→ ??? · Nv ${lv} · ???`);
+    for (const key of reqKeys(FORMS.agumon.evolutions[0].req)) reveal(s, { edge: 'agumon->greymon', key });
+    expect(setup('pick', ['agumon'], s).detail()).not.toMatch(/· \?\?\?/);
   });
 });
 

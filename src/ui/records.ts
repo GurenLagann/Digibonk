@@ -7,6 +7,7 @@ import { h } from './dom';
 import { setActiveModal, type Modal } from './modal';
 import { btn, panel } from './theme';
 import { portrait } from './portrait';
+import { keyLabel } from './keys';
 
 const SEASONS = ['adventure', 'adventure02', 'tamers'];
 
@@ -57,7 +58,7 @@ export function showRecords(root: HTMLElement, save: SaveData, back: () => void)
   let closed = false;
   const screen = h('div', { class: 'b2-screen rec-screen' },
     h('div', { class: 'rec-head' }, h('h1', { class: 'b2-title' }, 'Recordes'),
-      btn('Voltar', 'Esc', () => { if (!closed) { m.close(); back(); } }, true)),
+      btn('Voltar', keyLabel('pause'), () => { if (!closed) { m.close(); back(); } }, true)),
     h('div', { class: 'rec-totals' }, big('Vitórias', rec.wins), big('Partidas', rec.runs), big('Mais rápido', fmtClock(rec.bestTime)),
       big('Parceiros', `${save.unlocked.length} / ${PARTNERS.length}`)),
     h('div', { class: 'b2-panel rec-medals' }, h('span', { class: 'b2-label' }, 'Medalhas'), h('strong', {}, medalLine)),

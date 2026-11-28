@@ -44,7 +44,7 @@ export function showSettings(root: HTMLElement, input: Input, save: SaveData, st
   const m = showChoice(root, {
     title: 'Controles',
     subtitle: 'Escolha uma ação e aperte a tecla ou botão do controle novo. Analógico esquerdo sempre move.',
-    options: (['evolve', 'confirm', 'cancel', 'pause', 'up', 'down', 'left', 'right'] as Action[]).map(a => ({
+    options: (['evolve', 'confirm', 'cancel', 'pause', 'up', 'down', 'left', 'right', 'reroll', 'skip', 'ban'] as Action[]).map(a => ({
       title: `${ACTION_NAMES[a]}: ${input.codesFor(a).map(prettyCode).join(' / ')}`,
       onPick: () => {
         const wait = showChoice(root, { title: `Aperte a nova tecla/botão para "${ACTION_NAMES[a]}"`, options: [] });

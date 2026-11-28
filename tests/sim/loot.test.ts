@@ -85,3 +85,9 @@ describe('ímã de coleta', () => {
     expect(Math.hypot(p.x, p.z)).toBeLessThanOrEqual(1e-9);
   });
 });
+
+test('baús nunca caem dentro de obstáculos', async () => {
+  const { MAP_OBSTACLES } = await import('../../src/sim/map');
+  for (let seed = 1; seed <= 30; seed++) for (const c of placeChests(1, createRng(seed)))
+    for (const o of MAP_OBSTACLES) expect(Math.hypot(o.x - c.x, o.z - c.z)).toBeGreaterThanOrEqual(o.r + 2);
+});

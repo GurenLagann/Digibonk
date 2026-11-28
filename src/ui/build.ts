@@ -9,6 +9,7 @@ import { reqKeyText } from './evoText';
 import { h } from './dom';
 import { setActiveModal, type Modal } from './modal';
 import { btn } from './theme';
+import { keyLabel } from './keys';
 
 const MARK_ICON = { fav: '★', ban: '✕' } as const;
 
@@ -54,7 +55,7 @@ export function showBuild(root: HTMLElement, save: SaveData, partnerId: string, 
       onclick: () => { sel = rows.indexOf(el); setPathStep(b, partnerId, at, c.to); editing = null; render(); } },
       h('span', { class: 'b2-btn-label' }, c.secret ? `??? · ${c.hints.map(k => reqKeyText(FORMS[fromId].evolutions.find(e => e.to === c.to)!.req, k)).join(' e ')}` : FORMS[c.to].name)); reg(el); return el; });
     const clear: HTMLElement = h('button', { type: 'button', class: 'b2-btn secondary bd-path-clear', onclick: () => { sel = rows.indexOf(clear); clearPath(); render(); } },
-      h('span', { class: 'b2-btn-label' }, 'Limpar caminho'), h('span', { class: 'b2-key' }, 'X'));
+      h('span', { class: 'b2-btn-label' }, 'Limpar caminho'), h('span', { class: 'b2-key' }, keyLabel('skip')));
     if (b.path.length) reg(clear);
     path.replaceChildren(
       h('div', { class: 'b2-label' }, 'Caminho de digievolução · só orienta a partida'),
@@ -91,7 +92,7 @@ export function showBuild(root: HTMLElement, save: SaveData, partnerId: string, 
 
   function leave() { if (closed) return; storeSave(save, storage); m.close(); back(); }
   const screen = h('div', { class: 'b2-screen bd-screen' },
-    h('div', { class: 'bd-head' }, btn('Voltar', 'Esc', () => leave(), true), h('h1', { class: 'b2-title' }, `Build · ${FORMS[child].name}`), count),
+    h('div', { class: 'bd-head' }, btn('Voltar', keyLabel('pause'), () => leave(), true), h('h1', { class: 'b2-title' }, `Build · ${FORMS[child].name}`), count),
     h('div', { class: 'bd-body' }, moves, cards), path);
   root.append(screen);
   render();

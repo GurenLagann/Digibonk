@@ -194,3 +194,21 @@ test('a evolução do caminho já vem selecionada', () => {
   showEvolve(root, r, () => {});
   expect(root.querySelector('.evo-tab.b2-sel')!.textContent).toContain(FORMS.skullgreymon.name);
 });
+
+test('escolha às cegas: se as opções somem (debug trocou a forma), a tela fecha em vez de travar', () => {
+  const r = createRun({ partnerId: 'veemon', seed: 1, save: defaultSave(), storage: null });
+  r.blindChoice = ['exveemon', 'veedramon'];
+  const m = showBlindEvolve(document.createElement('div'), r, () => {});
+  r.blindChoice = null;
+  m.handle(press());
+  expect(m.closed).toBe(true);
+});
+
+test('escolha às cegas: opção que não vale mais para a forma atual não lança erro', () => {
+  const r = createRun({ partnerId: 'veemon', seed: 1, save: defaultSave(), storage: null });
+  r.blindChoice = ['exveemon', 'veedramon'];
+  applyForm(r.prog, 'imperialdramon_fm');
+  const m = showBlindEvolve(document.createElement('div'), r, () => {});
+  expect(() => m.handle(press('opt1'))).not.toThrow();
+  expect(m.closed).toBe(true); expect(r.prog.formId).toBe('imperialdramon_fm');
+});

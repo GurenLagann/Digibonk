@@ -463,3 +463,22 @@ describe('build na partida', () => {
     expect(r.pathOff).toBe(true);
   });
 });
+
+describe('correções de bugs (28/11)', () => {
+  const veemonReady = (r: RunState) => { r.prog.level = 8; r.prog.bonus.spd = 10; r.prog.bonus.def = 5; r.prog.bonus.atk = 4; };
+  test('escolha às cegas: a ordem das cartas muda com a semente', () => {
+    const orders = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      const r = createRun(opts({ partnerId: 'veemon', seed })); veemonReady(r);
+      stepRun(r, { mx: 0, mz: 0 }, 1 / 60);
+      orders.add(r.blindChoice!.join(','));
+    }
+    expect(orders.size).toBe(2);
+  });
+  test('Digi Data e fragmentos nunca caem dentro de obstáculos', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = createRun(opts({ seed }));
+      for (const p of r.pickups) for (const o of MAP_OBSTACLES) expect(Math.hypot(o.x - p.x, o.z - p.z)).toBeGreaterThanOrEqual(o.r + 2);
+    }
+  });
+});

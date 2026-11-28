@@ -1,5 +1,6 @@
 import type { Rng } from '../core/rng';
 import { T } from '../data/tuning';
+import { clearOfObstacles } from './map';
 
 export type MissionKind = 'miniboss' | 'collect' | 'activate';
 export interface Mission { kind: MissionKind; done: boolean; progress: number; goal: number; points: { x: number; z: number; charge: number }[] }
@@ -17,7 +18,7 @@ function spreadPoints(n: number, rng: Rng, minR: number, maxR: number): { x: num
   for (let tries = 0; out.length < n && tries < 2000; tries++) {
     const a = rng.next() * Math.PI * 2, r = minR + rng.next() * (maxR - minR);
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    if (out.some(p => Math.hypot(p.x - x, p.z - z) < 18)) continue;
+    if (out.some(p => Math.hypot(p.x - x, p.z - z) < 18) || !clearOfObstacles(x, z)) continue;
     out.push({ x, z, charge: 0 });
   }
   return out;
