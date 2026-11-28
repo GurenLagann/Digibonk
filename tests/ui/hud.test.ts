@@ -105,7 +105,7 @@ test('evolution available lights the panel up', () => {
   run.prog.level = 8; run.prog.bonus.atk += 50; hud.update(run);
   const right = q('.hud-right');
   expect(right.classList.contains('ready')).toBe(true);
-  expect(right.textContent).toContain('Digievoluir [E / Y]');
+  expect(right.textContent).toContain('Digievoluir [F / Y]');
 });
 
 test('final form shows "Forma final"', () => {
@@ -159,7 +159,7 @@ describe('evoluções secretas no painel', () => {
     const { run, hud, q } = setup('agumon', save);
     run.prog.formId = 'greymon'; run.prog.level = 20; run.prog.bonus.atk = 40; hud.update(run);
     expect(q('.hud-evoname').textContent).toBe('Greymon → ???');
-    expect(q('.hud-evotext').textContent).toBe('??? · Maturidade [E / Y]'); // Greymon Nv 20 já pode amadurecer
+    expect(q('.hud-evotext').textContent).toBe('??? · Maturidade [F / Y]'); // Greymon Nv 20 já pode amadurecer
     expect(q('.hud-right').textContent).not.toContain('SkullGreymon');
     expect(q('.hud-right canvas')).toBeNull();
     run.prog.bonus.atk = 0; hud.update(run);
@@ -181,7 +181,7 @@ test('evoMissingText mostra a Maturidade', () => expect(evoMissingText([{ kind: 
 test('HUD avisa quando dá para amadurecer', () => {
   const { run, hud, q } = setup('veemon');
   run.prog.level = 5; hud.update(run);
-  expect(q('.hud-evotext').textContent).toContain('Maturidade [E / Y]');
+  expect(q('.hud-evotext').textContent).toContain('Maturidade [F / Y]');
 });
 
 describe('Zona Digital no HUD', () => {

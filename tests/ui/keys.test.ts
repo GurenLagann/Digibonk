@@ -14,7 +14,7 @@ afterEach(() => { resetKeySource(); activeModal()?.close(); });
 test('sem fonte: rótulos curtos das teclas padrão', () => {
   expect(keyLabel('confirm')).toBe('Enter');
   expect(keyLabel('pause')).toBe('Esc');
-  expect(keyLabel('evolve')).toBe('E');
+  expect(keyLabel('evolve')).toBe('F');
   expect(keyLabel('reroll')).toBe('F');
 });
 

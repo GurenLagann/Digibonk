@@ -27,7 +27,7 @@ test('rebound pad button triggers action', () => {
   expect(input.bindings().evolve).toBe('pad:b5');
 });
 test('rebinding a pad button keeps keyboard binding', () => {
-  const { input, key } = make(); input.rebind('evolve', 'pad:b5'); key('keydown', 'KeyE'); input.poll(); expect(input.pressed('evolve')).toBe(true);
+  const { input, key } = make(); input.rebind('evolve', 'pad:b5'); key('keydown', 'KeyF'); input.poll(); expect(input.pressed('evolve')).toBe(true);
 });
 test('saved bindings are applied', () => {
   const pads = { current: [pad([0, 0], [7])] }; const { input } = make(pads, { evolve: 'pad:b7' }); input.poll(); expect(input.pressed('evolve')).toBe(true);
@@ -43,7 +43,7 @@ test('pressed is edge-triggered', () => {
   input.poll(); expect(input.pressed('confirm')).toBe(false);
 });
 test('a tap between polls is not lost', () => {
-  const { input, key } = make(); key('keydown', 'KeyE'); key('keyup', 'KeyE'); input.poll(); expect(input.pressed('evolve')).toBe(true);
+  const { input, key } = make(); key('keydown', 'KeyF'); key('keyup', 'KeyF'); input.poll(); expect(input.pressed('evolve')).toBe(true);
 });
 test('captureNext resolves with next key', async () => {
   const { input, key } = make(); const p = input.captureNext(); key('keydown', 'KeyQ'); await expect(p).resolves.toBe('KeyQ');

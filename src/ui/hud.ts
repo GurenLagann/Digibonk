@@ -49,7 +49,7 @@ function fmtInt(n: number): string { return String(Math.floor(n)).replace(/\B(?=
 
 const MODES: TimerMode[] = ['normal', 'warning', 'overtime'];
 
-export function mountHud(root: HTMLElement, evolveKey: () => string = () => 'E / Y') {
+export function mountHud(root: HTMLElement, evolveKey: () => string = () => 'F / Y') {
   // ── cartão do parceiro (canto superior esquerdo)
   const port = h('div', { class: 'hud-port' });
   const name = h('b', { class: 'hud-name' }), lv = h('span', { class: 'b2-label hud-lv' });

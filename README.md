@@ -40,7 +40,7 @@ O código do DigiBonk foi **escrito do zero** (TypeScript + Three.js). Nenhum c�
 - **Digievoluções secretas.** No começo você não sabe como evoluir: as evoluções ficam escondidas até serem descobertas.
   - Ao cumprir os requisitos de uma forma que você nunca viu, o parceiro **evolui sozinho** e aparece "Nova forma liberada!". Se duas secretas ficarem prontas juntas, você escolhe entre cartas **"???"** sem saber qual é qual.
   - **Digi Data** aparecem no mapa. Cada um revela, no fim da partida, um requisito de alguma evolução ("Caminho Greymon ② — Atq 38"), sem dizer o destino.
-  - Formas já descobertas evoluem quando você quiser, com **E**.
+  - Formas já descobertas evoluem quando você quiser, com **F**.
   - Itens especiais: os dados de fusão liberam Omnimon e Paildramon; o Blue Card leva o WarGrowlmon a Gallantmon; a Transcendent Sword leva o Imperialdramon FM ao Modo Paladino.
   - **Ramo sombrio:** jogar no limite (vezes em que a vida cai abaixo de 25%) leva a SkullGreymon, BlackWarGreymon, BlackWarGrowlmon e Megidramon.
 - **Maturidade.** Na tela de evolução dá para **ficar na forma atual**: +12% de vida e dano, e o parceiro troca de caminho, seguindo só as evoluções que pedem Maturidade (WarGreymon → VictoryGreymon; Veemon maduro + Digiovos → Flamedramon, Raidramon e Magnamon).
@@ -55,7 +55,7 @@ O código do DigiBonk foi **escrito do zero** (TypeScript + Three.js). Nenhum c�
   - O **baú amaldiçoado** (escuro, "Grátis…?") invoca uma emboscada de 12 Bakemon mais fortes. Derrotar todos dá a escolha de uma relíquia e muitos Bits.
 - **Laboratório.** Ao fim de cada partida você ganha **Cristais 💠** pela fase alcançada, abates, chefes, guardiões, vitória e medalha. No Laboratório, eles compram usos extras de Atualizar, Pular e Banir e uma **4ª opção** em cada level up. Só ferramentas, sem poder bruto.
 - **Recordes.** O save guarda o melhor tempo de vitória, os abates e a melhor fase de cada parceiro. Vencer dá uma **medalha** pelo tempo: Campeão (menos de 18 min), Ouro (25 min), Prata (35 min) ou Bronze.
-- **Builds.** Na tela **Parceiros**, o botão **Build** (tecla 2 ou E / Y no controle) abre o editor de cada parceiro desbloqueado.
+- **Builds.** Na tela **Parceiros**, o botão **Build** (tecla 2 ou F / Y no controle) abre o editor de cada parceiro desbloqueado.
   - Marque golpes da linha do parceiro e cartas passivas do Tamers com **★** (tem o dobro de peso no sorteio do level up) ou **✕** (nunca aparece). Até 4 de cada. As ofertas de status nunca são afetadas.
   - Golpes de formas ainda não descobertas aparecem como **???** e não podem ser marcados.
   - **Caminho de digievolução:** monte, passo a passo, uma sequência a partir do Child entre as evoluções já descobertas. O último passo pode ser secreto, mostrado como "??? · pistas".
@@ -70,7 +70,7 @@ O código do DigiBonk foi **escrito do zero** (TypeScript + Three.js). Nenhum c�
 | Girar a câmera | mouse (clique no jogo para travar o cursor) | analógico direito |
 | Confirmar | Enter / Espaço | A |
 | Voltar | Backspace | B |
-| Digievoluir | E | Y |
+| Digievoluir | F | Y |
 | Pausar (mostra o dano de cada golpe) | Esc | Start |
 | Opções rápidas nos menus | 1, 2, 3 | — |
 | Level up: atualizar / pular / banir | F / X / Z | X / LB / RB |

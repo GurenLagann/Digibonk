@@ -11,7 +11,7 @@ export const DEFAULT_BINDINGS: Record<Action, string[]> = {
   right: ['KeyD', 'ArrowRight', 'pad:b15'],
   confirm: ['Enter', 'Space', 'pad:b0'],
   cancel: ['Backspace', 'pad:b1'],
-  evolve: ['KeyE', 'pad:b3'],
+  evolve: ['KeyF', 'pad:b3'],
   pause: ['Escape', 'pad:b9'],
   opt1: ['Digit1'],
   opt2: ['Digit2'],
