@@ -4,7 +4,7 @@ import { createRng } from '../../core/rng';
 import { T } from '../../data/tuning';
 import { MAP_OBSTACLES } from '../../sim/map';
 import { terraces, type HeightFn } from '../terrain';
-import { Bag, FadeCrowns, flatDecals, groundMesh, instanced, loadTexture, silhouette, skyTexture, type Crown } from './common';
+import { Bag, colorsAt, FadeCrowns, flatDecals, groundMesh, hull, InkCrowns, inkMaterial, instanced, loadTexture, silhouette, skyTexture, tint, type Crown } from './common';
 import type { BiomeView } from './types';
 
 /**
@@ -69,28 +69,36 @@ const decalMat = (bag: Bag, params: THREE.MeshLambertMaterialParameters) =>
 
 // ───────────────────────────── Fábrica (exterior) ─────────────────────────────
 
-/** tanque: corpo cilíndrico + domo + pés; raio 1, altura 3 (escalado pelo obstáculo) */
+/** pinta a peça inteira de uma cor (atributo `color`, para material com vertexColors) */
+function paint(g: THREE.BufferGeometry, color: number): THREE.BufferGeometry {
+  const c = new THREE.Color(color), n = g.attributes.position.count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  return g;
+}
+
+/** tanque low-poly em dois tons: corpo creme, domo e anéis ferrugem, pés escuros; raio 1, altura 3 */
 function tankGeometry(bag: Bag): THREE.BufferGeometry {
   const parts = [
-    new THREE.CylinderGeometry(1, 1, 2.2, 14).translate(0, 1.5, 0),
-    new THREE.SphereGeometry(1, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 2.6, 0),
-    new THREE.CylinderGeometry(1.04, 1.04, 0.12, 14).translate(0, 1.0, 0),
-    new THREE.CylinderGeometry(1.04, 1.04, 0.12, 14).translate(0, 2.2, 0),
+    paint(new THREE.CylinderGeometry(1, 1, 2.2, 10).translate(0, 1.5, 0), 0xe8dcc8),
+    paint(new THREE.SphereGeometry(1, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 2.6, 0), 0xa8582f),
+    paint(new THREE.CylinderGeometry(1.05, 1.05, 0.16, 10).translate(0, 1.0, 0), 0xa8582f),
+    paint(new THREE.CylinderGeometry(1.05, 1.05, 0.16, 10).translate(0, 2.2, 0), 0xa8582f),
   ];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
-    parts.push(new THREE.CylinderGeometry(0.1, 0.12, 0.45, 6).translate(Math.cos(a) * 0.75, 0.22, Math.sin(a) * 0.75));
+    parts.push(paint(new THREE.CylinderGeometry(0.1, 0.12, 0.45, 5).translate(Math.cos(a) * 0.75, 0.22, Math.sin(a) * 0.75), 0x4a4440));
   }
   return merged(bag, parts);
 }
 
-/** máquina: bloco com tampa e dois canos curtos; base 1×1, altura 1 */
+/** máquina low-poly: bloco cinza, tampa mais clara e dois canos escuros; base 1×1, altura 1 */
 function machineGeometry(bag: Bag): THREE.BufferGeometry {
   return merged(bag, [
-    new THREE.BoxGeometry(1, 0.85, 1).translate(0, 0.425, 0),
-    new THREE.BoxGeometry(0.9, 0.12, 0.9).translate(0, 0.91, 0),
-    new THREE.CylinderGeometry(0.08, 0.08, 0.5, 6).translate(0.3, 1.2, 0.2),
-    new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6).translate(-0.25, 1.12, -0.25),
+    paint(new THREE.BoxGeometry(1, 0.85, 1).translate(0, 0.425, 0), 0x8c8e88),
+    paint(new THREE.BoxGeometry(0.9, 0.12, 0.9).translate(0, 0.91, 0), 0xb8bab2),
+    paint(new THREE.CylinderGeometry(0.08, 0.08, 0.5, 6).translate(0.3, 1.2, 0.2), 0x5a5c56),
+    paint(new THREE.CylinderGeometry(0.06, 0.06, 0.35, 6).translate(-0.25, 1.12, -0.25), 0x5a5c56),
   ]);
 }
 
@@ -105,8 +113,10 @@ export function buildFactory(): BiomeView {
   const { r, mat4, scatter, floorRects } = helpers(0xfac701, height);
 
   const chapa = loadTexture(ID, 'chapa', GROUND / 2.5), grade = loadTexture(ID, 'grade', 2);
-  const maquina = loadTexture(ID, 'maquina', 1), tanque = loadTexture(ID, 'tanque', 1);
   const hazard = hazardTexture(bag);
+  // objetos em low-poly: sem textura de foto, faces chapadas, cor por instância e contorno escuro
+  const flat = (color = 0xffffff, vertexColors = false) => bag.mat(new THREE.MeshLambertMaterial({ color, flatShading: true, vertexColors }));
+  const ink = inkMaterial(bag, 0x1c1a16);
 
   // chão: chapa xadrez + grades enferrujadas + faixas de perigo
   const ground = groundMesh(bag, height, bag.mat(new THREE.MeshLambertMaterial({ map: chapa, color: 0xc4c2ba })), GROUND);
@@ -117,9 +127,9 @@ export function buildFactory(): BiomeView {
     instanced(bag, 'floor-hazard', d, decalMat(bag, { map: hazard }), flatDecals(height, floorRects(110, 0.6, 1).map(m => m.multiply(new THREE.Matrix4().makeScale(6, 1, 0.8))))));
 
   // obstáculos: tanques (tree) e máquinas (rock)
-  const tankMat = bag.mat(new THREE.MeshLambertMaterial({ map: tanque, color: 0xf0e6dc }));
-  const tankFadedMat = bag.mat(new THREE.MeshLambertMaterial({ map: tanque, color: 0xf0e6dc, transparent: true, opacity: 0.3, depthWrite: false }));
-  const machineMat = bag.mat(new THREE.MeshLambertMaterial({ map: maquina, color: 0xffffff, emissive: 0x2a2a26 }));
+  const tankMat = flat(0xffffff, true);
+  const tankFadedMat = bag.mat(new THREE.MeshLambertMaterial({ flatShading: true, vertexColors: true, transparent: true, opacity: 0.3, depthWrite: false }));
+  const machineMat = flat(0xffffff, true);
   const bandMat = bag.mat(new THREE.MeshLambertMaterial({ map: hazard }));
   const neonMat = bag.mat(new THREE.MeshBasicMaterial({ color: 0x46ff8a }));
   const tanks: Crown[] = [], machines: THREE.Matrix4[] = [], lights: THREE.Matrix4[] = [], bands: THREE.Matrix4[] = [];
@@ -127,7 +137,7 @@ export function buildFactory(): BiomeView {
     const rot = r() * Math.PI * 2;
     if (o.kind === 'tree') {
       const rad = o.r * 0.95, hs = 1 + o.r * 0.45; // altura 3 × hs
-      tanks.push({ x: o.x, y: 1.5 * hs + height(o.x, o.z), z: o.z, r: Math.max(rad, 1.5 * hs) * 1.05, m: mat4(o.x, 0, o.z, rot, rad, hs, rad), c: new THREE.Color().setHSL(0.07, 0.25, 0.85 + r() * 0.15) });
+      tanks.push({ x: o.x, y: 1.5 * hs + height(o.x, o.z), z: o.z, r: Math.max(rad, 1.5 * hs) * 1.05, m: mat4(o.x, 0, o.z, rot, rad, hs, rad), c: new THREE.Color().setHSL(0.08, 0.15, 0.86 + r() * 0.14) });
     } else {
       const w = o.r * 1.35, h = 0.8 + o.r * 0.7;
       machines.push(mat4(o.x, 0, o.z, rot, w, h, w * 0.9));
@@ -138,13 +148,15 @@ export function buildFactory(): BiomeView {
       lights.push(mat4(lx, h * 0.6 + height(o.x, o.z) - height(lx, lz), lz, rot, w * 0.7, 0.06, 0.04));
     }
   }
-  const tankFade = new FadeCrowns(bag, 'tank', tankGeometry(bag), tankMat, tankFadedMat, tanks);
+  const tankGeo = tankGeometry(bag), machineGeo = machineGeometry(bag);
+  const tankFade = new FadeCrowns(bag, 'tank', tankGeo, tankMat, tankFadedMat, tanks);
+  const tankInk = new InkCrowns(bag, 'tank-ink', tankGeo, ink, tankFade, 1.05);
   const box = unitBox(bag);
-  group.add(tankFade.opaque, tankFade.faded, instanced(bag, 'machine', machineGeometry(bag), machineMat, machines), instanced(bag, 'machine-light', box, neonMat, lights), instanced(bag, 'machine-band', box, bandMat, bands));
+  group.add(tankFade.opaque, tankFade.faded, tankInk.mesh,
+    colorsAt(instanced(bag, 'machine', machineGeo, machineMat, machines), i => tint(0xe0e0dc, i, 0.02, 0.06)), instanced(bag, 'machine-ink', hull(bag, machineGeo, 1.07), ink, machines), instanced(bag, 'machine-light', box, neonMat, lights), instanced(bag, 'machine-band', box, bandMat, bands));
 
   // borda: galpões e chaminés além do limite, por lado (frustum culling)
-  const shedMat = bag.mat(new THREE.MeshLambertMaterial({ map: maquina, color: 0xd8dad2, emissive: 0x1e1e1a }));
-  const chimMat = bag.mat(new THREE.MeshLambertMaterial({ map: tanque, color: 0xb07a58 }));
+  const shedMat = flat(0xc8c6bc), chimMat = flat(0x9a5a3a);
   const chimGeo = bag.geo(new THREE.CylinderGeometry(0.8, 1.1, 1, 10).translate(0, 0.5, 0));
   for (const k of SIDES) {
     const sheds: THREE.Matrix4[] = [], chims: THREE.Matrix4[] = [];
@@ -163,13 +175,14 @@ export function buildFactory(): BiomeView {
   }
 
   // decoração baixa: barris, caixotes, canos no chão, cones
-  const barrelMat = bag.mat(new THREE.MeshLambertMaterial({ map: tanque, color: 0xc0603a }));
-  const crateMat = bag.mat(new THREE.MeshLambertMaterial({ map: grade, color: 0xc8a070 }));
-  const pipeMat = bag.mat(new THREE.MeshLambertMaterial({ map: tanque, color: 0xa86a48 }));
-  const coneMat = bag.mat(new THREE.MeshLambertMaterial({ color: 0xff8a1f }));
+  const barrelMat = flat(), crateMat = flat(), pipeMat = flat(0x9a6040), coneMat = flat(0xff8a1f);
+  const barrelGeo = bag.geo(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 8).translate(0, 0.45, 0));
+  const barrels = scatter(110, (x, z) => mat4(x, 0, z, r() * 6.28, 0.9 + r() * 0.3)), crates = scatter(90, (x, z) => mat4(x, 0, z, r() * 6.28, 0.7 + r() * 0.4));
   group.add(
-    instanced(bag, 'decor-barrel', bag.geo(new THREE.CylinderGeometry(0.35, 0.35, 0.9, 10).translate(0, 0.45, 0)), barrelMat, scatter(110, (x, z) => mat4(x, 0, z, r() * 6.28, 0.9 + r() * 0.3)), true),
-    instanced(bag, 'decor-crate', box, crateMat, scatter(90, (x, z) => mat4(x, 0, z, r() * 6.28, 0.7 + r() * 0.4)), true),
+    colorsAt(instanced(bag, 'decor-barrel', barrelGeo, barrelMat, barrels, true), i => tint(0xb04a2a, i, 0.02, 0.06)),
+    instanced(bag, 'decor-barrel-ink', hull(bag, barrelGeo, 1.1), ink, barrels, true),
+    colorsAt(instanced(bag, 'decor-crate', box, crateMat, crates, true), i => tint(0xb88a5a, i, 0.02, 0.07)),
+    instanced(bag, 'decor-crate-ink', hull(bag, box, 1.1), ink, crates, true),
     instanced(bag, 'decor-pipe', bag.geo(new THREE.CylinderGeometry(0.18, 0.18, 1, 8).rotateZ(Math.PI / 2).translate(0, 0.18, 0)), pipeMat, scatter(60, (x, z) => mat4(x, 0, z, r() * 6.28, 2 + r() * 2, 1, 1)), true),
     instanced(bag, 'decor-cone', bag.geo(new THREE.ConeGeometry(0.22, 0.6, 8).translate(0, 0.3, 0)), coneMat, scatter(50, (x, z) => mat4(x, 0, z, 0, 1)), true),
   );
@@ -189,7 +202,7 @@ export function buildFactory(): BiomeView {
     light: { sky: 0xeef0e4, ground: 0x5a4a3a, hemi: 1.0, sun: 0xfff0d8, sunIntensity: 1.35 },
     update(_time, camPos, target) {
       near.position.set(camPos.x, 0, camPos.z); far.position.set(camPos.x, 0, camPos.z);
-      tankFade.update(camPos, target);
+      if (tankFade.update(camPos, target)) tankInk.update();
     },
     dispose() { bag.dispose(); },
   };
