@@ -105,8 +105,9 @@ test.each(IDS)('%s: dispose libera geometrias e materiais criados', id => {
   // céu é do bioma; as texturas carregadas ficam no cache (não são descartadas)
   const disposedTex = new Set(tex.mock.contexts);
   if (b.sky.background instanceof THREE.Texture) expect(disposedTex.has(b.sky.background)).toBe(true);
-  const crown = b.group.getObjectByName(CROWN[id]) as THREE.Mesh;
-  expect(disposedTex.has((crown.material as THREE.MeshLambertMaterial).map!)).toBe(false);
+  const ground = b.group.getObjectByName('ground') as THREE.Mesh, groundMap = (ground.material as THREE.MeshLambertMaterial).map;
+  expect(groundMap).toBeTruthy();
+  expect(disposedTex.has(groundMap!)).toBe(false);
 });
 
 test('texturas carregadas uma vez por URL entre remontagens', () => {
@@ -125,7 +126,9 @@ test('borda dividida por lado, com copas de poucos polígonos', () => {
   const sides = ['n', 's', 'e', 'w'].map(k => b.group.getObjectByName(`border-crown-${k}`) as THREE.InstancedMesh);
   for (const m of sides) { expect(m).toBeInstanceOf(THREE.InstancedMesh); expect(m.count).toBeGreaterThan(20); }
   const tree = b.group.getObjectByName('tree-crown') as THREE.InstancedMesh;
-  expect(sides[0].geometry.attributes.position.count).toBeLessThan(tree.geometry.attributes.position.count / 2);
+  // low-poly: copa da borda nunca mais cara que a dos obstáculos, e barata em absoluto (são ~1000 cópias)
+  expect(sides[0].geometry.attributes.position.count).toBeLessThanOrEqual(tree.geometry.attributes.position.count);
+  expect(sides[0].geometry.attributes.position.count).toBeLessThan(400);
   b.dispose();
 });
 
@@ -329,4 +332,38 @@ test('fábrica: chaminé em cima do galpão', () => {
 
 test('biomeForPhase: ciclo de 4 (fase 6 = DW3, não DW1 duas vezes)', () => {
   expect([5, 6, 7, 8, 9].map(biomeForPhase)).toEqual(['floresta-dw1', 'floresta-dw3', 'fabrica', 'nucleo', 'floresta-dw1']);
+});
+
+// ───────────── low-poly estilizado: contorno, sem textura de foto, cor por instância ─────────────
+/** objetos que colidem e recebem contorno `<nome>-ink` (a copa/tanque/engrenagem de CROWN é conferida à parte) */
+const INKED: Record<BiomeId, string[]> = { 'floresta-dw1': ['tree-trunk', 'rock'], 'floresta-dw3': [], fabrica: [], nucleo: [] };
+const LOWPOLY: BiomeId[] = ['floresta-dw1'];
+
+test.each(LOWPOLY)('%s: objetos que colidem têm contorno e nenhum usa textura de foto', id => {
+  const b = buildBiome(id);
+  const get = (n: string) => b.group.getObjectByName(n) as THREE.InstancedMesh;
+  for (const n of INKED[id]) {
+    expect(get(`${n}-ink`), `${n}-ink`).toBeInstanceOf(THREE.InstancedMesh);
+    expect(get(`${n}-ink`).count).toBe(get(n).count);
+    expect((get(`${n}-ink`).material as THREE.Material).side).toBe(THREE.BackSide);
+  }
+  for (const n of [...INKED[id], CROWN[id]]) expect((get(n).material as THREE.MeshLambertMaterial).map ?? null, n).toBeNull();
+  expect(get(CROWN[id]).instanceColor).not.toBeNull();
+  // contorno da copa acompanha só as opacas
+  const ink = get(`${CROWN[id]}-ink`);
+  expect(ink.count).toBe(get(CROWN[id]).count);
+  const o = MAP_OBSTACLES.find(x => x.kind === 'tree')!, gy = b.height(o.x, o.z);
+  b.update(0, new THREE.Vector3(o.x, gy + 4, o.z + 5), new THREE.Vector3(o.x, gy + 1, o.z - 5));
+  expect(get(`${CROWN[id]}-faded`).count).toBeGreaterThanOrEqual(1);
+  expect(ink.count).toBe(get(CROWN[id]).count);
+  b.dispose();
+});
+
+test('Floresta DW1: cogumelos coloridos em moitinhas', () => {
+  const b = buildBiome('floresta-dw1');
+  const cap = b.group.getObjectByName('decor-mushroom-cap') as THREE.InstancedMesh;
+  expect(cap.count).toBeGreaterThan(50);
+  expect(cap.instanceColor).not.toBeNull();
+  expect((b.group.getObjectByName('decor-mushroom-stem') as THREE.InstancedMesh).count).toBe(cap.count);
+  b.dispose();
 });

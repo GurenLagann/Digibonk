@@ -4,7 +4,7 @@ import { createRng } from '../../core/rng';
 import { T } from '../../data/tuning';
 import { MAP_OBSTACLES } from '../../sim/map';
 import { hills } from '../terrain';
-import { Bag, FadeCrowns, flatDecals, groundMesh, instanced, loadTexture, raise, raiseCrown, silhouette, skyTexture, type Crown } from './common';
+import { Bag, colorsAt, FadeCrowns, flatDecals, groundMesh, hull, InkCrowns, inkMaterial, instanced, loadTexture, raise, raiseCrown, silhouette, skyTexture, tint, type Crown } from './common';
 import type { BiomeView } from './types';
 
 const ID = 'floresta-dw1';
@@ -73,6 +73,26 @@ function flowerGeometry(bag: Bag): THREE.BufferGeometry {
   return g;
 }
 
+/** pedra irregular: dodecaedro com vértices deslocados por hash da posição (cópias do mesmo vértice movem juntas) */
+function lumpyRockGeometry(bag: Bag, seed: number): THREE.BufferGeometry {
+  const g = new THREE.DodecahedronGeometry(1, 0), pos = g.attributes.position as THREE.BufferAttribute;
+  const hash = (x: number, y: number, z: number) => { const v = Math.sin(x * 12.9898 + y * 78.233 + z * 37.719 + seed) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), k = 0.78 + hash(+x.toFixed(3), +y.toFixed(3), +z.toFixed(3)) * 0.4;
+    pos.setXYZ(i, x * k, y * k * (y < 0 ? 0.6 : 1), z * k); // base achatada para assentar no chão
+  }
+  g.computeVertexNormals();
+  return bag.geo(g);
+}
+
+/** cogumelo: talo claro e chapéu cônico facetado (altura ~0,45) */
+function mushroomGeometry(bag: Bag) {
+  return {
+    stem: bag.geo(new THREE.CylinderGeometry(0.07, 0.09, 0.3, 5).translate(0, 0.15, 0)),
+    cap: bag.geo(new THREE.ConeGeometry(0.22, 0.18, 6).translate(0, 0.36, 0)),
+  };
+}
+
 /** árvore de obstáculo/borda: matriz do tronco e da copa a partir do "tamanho" k */
 function treeParts(x: number, z: number, k: number, rot: number, tint: number) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot);
@@ -81,7 +101,7 @@ function treeParts(x: number, z: number, k: number, rot: number, tint: number) {
   const crown: Crown = {
     x, y: cy, z, r: cr * 1.25,
     m: m.clone().compose(new THREE.Vector3(x, cy, z), q, new THREE.Vector3(cr, cr * 0.85, cr)),
-    c: new THREE.Color().setHSL(0.3 + tint * 0.04, 0.35, 0.75 + tint * 0.15),
+    c: new THREE.Color().setHSL(0.29 + tint * 0.035, 0.5, 0.36 + tint * 0.07),
   };
   return { trunk, crown };
 }
@@ -102,14 +122,15 @@ export function buildForestDw1(): BiomeView {
 
   // texturas e materiais
   const grama = loadTexture(ID, 'grama', GROUND / 5), escura = loadTexture(ID, 'grama-escura', 2);
-  const copa = loadTexture(ID, 'copa', 1.5), casca = loadTexture(ID, 'casca'), pedra = loadTexture(ID, 'pedra');
-  const crownMat = bag.mat(new THREE.MeshLambertMaterial({ map: copa }));
-  const crownFaded = bag.mat(new THREE.MeshLambertMaterial({ map: copa, transparent: true, opacity: 0.3, depthWrite: false }));
-  const barkMat = bag.mat(new THREE.MeshLambertMaterial({ map: casca }));
-  const deadMat = bag.mat(new THREE.MeshLambertMaterial({ map: casca, color: 0x9a8a7a }));
-  const rockMat = bag.mat(new THREE.MeshLambertMaterial({ map: pedra, color: 0xa8c098, flatShading: true }));
-  const crownGeo = crownGeometry(bag), trunkGeo = bag.geo(new THREE.CylinderGeometry(0.22, 0.32, 2, 7).translate(0, 1, 0));
-  const rockGeo = bag.geo(new THREE.DodecahedronGeometry(1, 0));
+  // objetos em low-poly: sem textura, faces chapadas, cor por instância e contorno escuro
+  const casca = loadTexture(ID, 'casca');
+  const flat = (color = 0xffffff) => bag.mat(new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  const crownMat = flat();
+  const crownFaded = bag.mat(new THREE.MeshLambertMaterial({ flatShading: true, transparent: true, opacity: 0.3, depthWrite: false }));
+  const barkMat = flat(0x7a5233), deadMat = flat(0x8a7a6a), rockMat = flat(), ink = inkMaterial(bag);
+  const crownGeo = crownGeometry(bag, 0), trunkGeo = bag.geo(new THREE.CylinderGeometry(0.2, 0.34, 2, 6).translate(0, 1, 0));
+  const rockGeo = lumpyRockGeometry(bag, 7);
+  const rockTint = (i: number) => tint(0x5c5f55, i, 0.04, 0.06);
 
   // chão: grama + manchas de grama escura (bem mais escuras que a textura sozinha)
   const ground = groundMesh(bag, height, bag.mat(new THREE.MeshLambertMaterial({ map: grama, color: 0xd8e6cc })), GROUND);
@@ -128,7 +149,12 @@ export function buildForestDw1(): BiomeView {
     } else rocks.push(mat4(o.x, o.r * 0.4, o.z, o.x, o.r, o.r * 0.8, o.r));
   }
   const treeFade = new FadeCrowns(bag, 'tree-crown', crownGeo, crownMat, crownFaded, crowns);
-  group.add(instanced(bag, 'tree-trunk', trunkGeo, barkMat, trunks), treeFade.opaque, treeFade.faded, instanced(bag, 'rock', rockGeo, rockMat, rocks));
+  const treeInk = new InkCrowns(bag, 'tree-crown-ink', crownGeo, ink, treeFade);
+  group.add(
+    instanced(bag, 'tree-trunk', trunkGeo, barkMat, trunks), instanced(bag, 'tree-trunk-ink', hull(bag, trunkGeo, 1.12), ink, trunks),
+    treeFade.opaque, treeFade.faded, treeInk.mesh,
+    colorsAt(instanced(bag, 'rock', rockGeo, rockMat, rocks), rockTint), instanced(bag, 'rock-ink', hull(bag, rockGeo, 1.06), ink, rocks),
+  );
 
   // borda: muralha de mata densa além de MAP_HALF, com árvores secas e gigantes nos cantos
   const giants = [[1, 1], [-1, 1], [1, -1], [-1, -1]].map(([sx, sz]) => [sx * (H + 16), sz * (H + 16)] as const);
@@ -148,7 +174,7 @@ export function buildForestDw1(): BiomeView {
   const giantMats = giants.map(([x, z]) => mat4(x, 0, z, r() * 6.28, 1));
   for (const [x, z] of giants) {
     const cr = 7.5;
-    bCrowns[sideOf(x, z + 0.01)].push({ x, y: 15 + height(x, z), z, r: cr * 1.25, m: mat4(x, 15, z, r() * 6.28, cr, cr * 0.8, cr), c: new THREE.Color().setHSL(0.31, 0.3, 0.7) });
+    bCrowns[sideOf(x, z + 0.01)].push({ x, y: 15 + height(x, z), z, r: cr * 1.25, m: mat4(x, 15, z, r() * 6.28, cr, cr * 0.8, cr), c: new THREE.Color().setHSL(0.3, 0.45, 0.3) });
   }
   // copas da borda com poucos polígonos (são ~1000)
   const lowCrownGeo = crownGeometry(bag, 0);
@@ -194,14 +220,29 @@ export function buildForestDw1(): BiomeView {
     }
     if (ok) { fences.push(...segs); runs++; }
   }
-  const tuftMat = bag.mat(new THREE.MeshLambertMaterial({ color: 0x4f8a3a, flatShading: true }));
+  // cogumelos em moitinhas de 3 a 5
+  const mushrooms: THREE.Matrix4[] = [], capCols: THREE.Color[] = [];
+  const capPalette = [0xd8432f, 0xe8a23a, 0xf0e6d0].map(c => new THREE.Color(c));
+  for (let tries = 0; mushrooms.length < 120 && tries < 2000; tries++) {
+    const cx = (r() * 2 - 1) * (H - 2), cz = (r() * 2 - 1) * (H - 2), col = capPalette[Math.floor(r() * capPalette.length)];
+    for (let k = 0, n = 3 + Math.floor(r() * 3); k < n; k++) {
+      const x = cx + (r() * 2 - 1) * 0.8, z = cz + (r() * 2 - 1) * 0.8;
+      if (free(x, z)) { mushrooms.push(mat4(x, 0, z, r() * 6.28, 0.7 + r() * 0.9)); capCols.push(col); }
+    }
+  }
+  const mush = mushroomGeometry(bag);
+  const stumpGeo = bag.geo(new THREE.CylinderGeometry(0.45, 0.55, 0.6, 7).translate(0, 0.3, 0));
+  const tuftMat = flat(0x5f9c3f);
   const flowerMesh = instanced(bag, 'decor-flower', flowerGeometry(bag), bag.mat(new THREE.MeshLambertMaterial({ color: 0xffffff })), flowers, true);
   flowerCols.forEach((c, i) => flowerMesh.setColorAt(i, c));
   group.add(
     instanced(bag, 'decor-tuft', tuftGeometry(bag), tuftMat, tufts, true),
-    instanced(bag, 'decor-bush', crownGeo, crownMat, bushes, true),
-    instanced(bag, 'decor-stump', bag.geo(new THREE.CylinderGeometry(0.45, 0.55, 0.6, 8).translate(0, 0.3, 0)), barkMat, stumps, true),
-    instanced(bag, 'decor-pebble', rockGeo, rockMat, pebbles, true),
+    colorsAt(instanced(bag, 'decor-bush', crownGeo, crownMat, bushes, true), i => tint(0x4a9a3a, i, 0.04, 0.07)),
+    instanced(bag, 'decor-bush-ink', hull(bag, crownGeo, 1.08), ink, bushes, true),
+    instanced(bag, 'decor-stump', stumpGeo, barkMat, stumps, true), instanced(bag, 'decor-stump-ink', hull(bag, stumpGeo, 1.1), ink, stumps, true),
+    colorsAt(instanced(bag, 'decor-pebble', rockGeo, rockMat, pebbles, true), rockTint),
+    instanced(bag, 'decor-mushroom-stem', mush.stem, flat(0xf2ead8), mushrooms, true),
+    colorsAt(instanced(bag, 'decor-mushroom-cap', mush.cap, flat(), mushrooms, true), i => capCols[i]),
     instanced(bag, 'decor-fence', fenceGeometry(bag), bag.mat(new THREE.MeshLambertMaterial({ map: casca, color: 0xd0a878 })), fences, true),
     flowerMesh,
   );
@@ -222,7 +263,7 @@ export function buildForestDw1(): BiomeView {
     light: { sky: 0xcfe8c0, ground: 0x2c4a24, hemi: 0.95, sun: 0xfff1cc, sunIntensity: 1.35 },
     update(_time, camPos, target) {
       near.position.set(camPos.x, 0, camPos.z); far.position.set(camPos.x, 0, camPos.z);
-      treeFade.update(camPos, target);
+      if (treeFade.update(camPos, target)) treeInk.update();
       for (const f of borderFades) f.update(camPos, target);
     },
     dispose() { bag.dispose(); },
