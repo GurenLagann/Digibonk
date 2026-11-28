@@ -4,7 +4,7 @@ import { createRng } from '../../core/rng';
 import { T } from '../../data/tuning';
 import { MAP_OBSTACLES } from '../../sim/map';
 import { hills } from '../terrain';
-import { Bag, FadeCrowns, groundMesh, instanced, loadTexture, raise, raiseCrown, silhouette, skyTexture, type Crown } from './common';
+import { Bag, colorsAt, FadeCrowns, groundMesh, hull, InkCrowns, inkMaterial, instanced, loadTexture, raise, raiseCrown, silhouette, skyTexture, tint, type Crown } from './common';
 import type { BiomeView } from './types';
 
 const ID = 'floresta-dw3';
@@ -145,7 +145,7 @@ function pineParts(x: number, z: number, k: number, rot: number, tint: number) {
   const crown: Crown = {
     x, y: y0 + 1.2 * sy, z, r: 1.25 * sy,
     m: m.clone().compose(new THREE.Vector3(x, y0, z), q, new THREE.Vector3(sx, sy, sx)),
-    c: new THREE.Color().setHSL(0.27 + tint * 0.03, 0.3, 0.8 + tint * 0.12),
+    c: new THREE.Color().setHSL(0.36 + tint * 0.03, 0.45, 0.3 + tint * 0.06),
   };
   return { trunk, crown };
 }
@@ -165,18 +165,16 @@ export function buildForestDw3(): BiomeView {
   };
 
   // texturas (um repeat por URL: o cache é compartilhado) e materiais
-  const grama = loadTexture(ID, 'grama', GROUND / 6), trilha = loadTexture(ID, 'trilha'), pinheiro = loadTexture(ID, 'pinheiro', 2);
-  const casca = loadTexture(ID, 'casca'), penhasco = loadTexture(ID, 'penhasco'), metal = loadTexture(ID, 'metal');
-  const crownMat = bag.mat(new THREE.MeshLambertMaterial({ map: pinheiro }));
-  const crownFaded = bag.mat(new THREE.MeshLambertMaterial({ map: pinheiro, transparent: true, opacity: 0.3, depthWrite: false }));
-  const barkMat = bag.mat(new THREE.MeshLambertMaterial({ map: casca, color: 0xb89a7c }));
-  // texturas de metal/casca vieram de recortes pequenos: a cor do material carrega o visual
-  const boxMat = bag.mat(new THREE.MeshLambertMaterial({ map: metal, color: 0xc4ccd4 }));
-  const pipeMat = bag.mat(new THREE.MeshLambertMaterial({ map: metal, color: 0x8fa2b0 }));
-  const postMat = bag.mat(new THREE.MeshLambertMaterial({ map: metal, color: 0x7c8890 }));
+  const grama = loadTexture(ID, 'grama', GROUND / 6), trilha = loadTexture(ID, 'trilha');
+  // objetos em low-poly: sem textura, faces chapadas, cor por instância e contorno escuro
+  const flat = (color = 0xffffff) => bag.mat(new THREE.MeshLambertMaterial({ color, flatShading: true }));
+  const crownMat = flat();
+  const crownFaded = bag.mat(new THREE.MeshLambertMaterial({ flatShading: true, transparent: true, opacity: 0.3, depthWrite: false }));
+  const barkMat = flat(0x6e4a30), boxMat = flat(), pipeMat = flat(), postMat = flat(0x6c7880), ink = inkMaterial(bag, 0x12201a);
+  const metalTint = (i: number) => tint(0x7f8f9c, i, 0.02, 0.06);
   const glowMat = bag.mat(new THREE.MeshBasicMaterial({ color: 0x5ae8ff }));
-  const trunkGeo = bag.geo(new THREE.CylinderGeometry(0.2, 0.3, 2, 7).translate(0, 1, 0));
-  const pineGeo = pineGeometry(bag, 10), boxGeo = bag.geo(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), pipeGeo = pipeGeometry(bag);
+  const trunkGeo = bag.geo(new THREE.CylinderGeometry(0.2, 0.3, 2, 6).translate(0, 1, 0));
+  const pineGeo = pineGeometry(bag, 6), boxGeo = bag.geo(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0)), pipeGeo = pipeGeometry(bag);
 
   // chão claro + trilhas de terra arenosa
   const ground = groundMesh(bag, height, bag.mat(new THREE.MeshLambertMaterial({ map: grama, color: 0xf6f8e4 })), GROUND);
@@ -212,9 +210,12 @@ export function buildForestDw3(): BiomeView {
     if (i % 3 === 0) posts.push(mat4(o.x + Math.sin(rot) * o.r * 0.6, 0, o.z + Math.cos(rot) * o.r * 0.6, rot, 1)); // ao lado do cano / saindo da caixa
   });
   const pineFade = new FadeCrowns(bag, 'pine-crown', pineGeo, crownMat, crownFaded, crowns);
+  const pineInk = new InkCrowns(bag, 'pine-crown-ink', pineGeo, ink, pineFade);
   group.add(
-    instanced(bag, 'pine-trunk', trunkGeo, barkMat, trunks), pineFade.opaque, pineFade.faded,
-    instanced(bag, 'metal-box', boxGeo, boxMat, boxes), instanced(bag, 'metal-pipe', pipeGeo, pipeMat, pipes),
+    instanced(bag, 'pine-trunk', trunkGeo, barkMat, trunks), instanced(bag, 'pine-trunk-ink', hull(bag, trunkGeo, 1.12), ink, trunks),
+    pineFade.opaque, pineFade.faded, pineInk.mesh,
+    colorsAt(instanced(bag, 'metal-box', boxGeo, boxMat, boxes), metalTint), instanced(bag, 'metal-box-ink', hull(bag, boxGeo, 1.06), ink, boxes),
+    colorsAt(instanced(bag, 'metal-pipe', pipeGeo, pipeMat, pipes), i => metalTint(i + 50)), instanced(bag, 'metal-pipe-ink', hull(bag, pipeGeo, 1.08), ink, pipes),
     instanced(bag, 'metal-glow', boxGeo, glowMat, glows),
   );
 
@@ -235,7 +236,7 @@ export function buildForestDw3(): BiomeView {
   // pinheiros da borda com poucos polígonos (são ~800)
   const lowPineGeo = pineGeometry(bag, 5);
   const borderFades = SIDES.map(k => new FadeCrowns(bag, `border-pine-crown-${k}`, lowPineGeo, crownMat, crownFaded, bCrowns[k]));
-  const cliffMat = bag.mat(new THREE.MeshLambertMaterial({ map: penhasco, color: 0xe0c8a4, flatShading: true }));
+  const cliffMat = flat(0xb08a5c); // terra em 2 tons pelo próprio flat shading
   for (const [i, k] of SIDES.entries()) {
     const cliff = new THREE.Mesh(cliffGeometry(bag, r, k), cliffMat);
     cliff.name = `cliff-${k}`;
@@ -273,11 +274,12 @@ export function buildForestDw3(): BiomeView {
     if (ok) { cables.push(...segs); runs++; }
   }
   const cableGeo = bag.geo(new THREE.CylinderGeometry(0.06, 0.06, 1, 5).rotateZ(Math.PI / 2).translate(0.5, 0.06, 0));
+  const stumpGeo = bag.geo(new THREE.CylinderGeometry(0.4, 0.5, 0.5, 7).translate(0, 0.25, 0)), signGeo = signGeometry(bag);
   group.add(
-    instanced(bag, 'decor-tuft', tuftGeometry(bag), bag.mat(new THREE.MeshLambertMaterial({ color: 0x9cc43c, flatShading: true })), tufts, true),
-    instanced(bag, 'decor-stump', bag.geo(new THREE.CylinderGeometry(0.4, 0.5, 0.5, 8).translate(0, 0.25, 0)), barkMat, stumps, true),
-    instanced(bag, 'decor-sign', signGeometry(bag), bag.mat(new THREE.MeshLambertMaterial({ map: metal, color: 0xe6c85a })), signs, true),
-    instanced(bag, 'decor-scrap', boxGeo, pipeMat, scraps, true),
+    instanced(bag, 'decor-tuft', tuftGeometry(bag), flat(0x9cc43c), tufts, true),
+    instanced(bag, 'decor-stump', stumpGeo, barkMat, stumps, true), instanced(bag, 'decor-stump-ink', hull(bag, stumpGeo, 1.1), ink, stumps, true),
+    instanced(bag, 'decor-sign', signGeo, flat(0xe6c85a), signs, true), instanced(bag, 'decor-sign-ink', hull(bag, signGeo, 1.1), ink, signs, true),
+    colorsAt(instanced(bag, 'decor-scrap', boxGeo, pipeMat, scraps, true), i => metalTint(i + 100)),
     instanced(bag, 'decor-cable', cableGeo, bag.mat(new THREE.MeshLambertMaterial({ color: 0x262b32 })), cables, true),
   );
 
@@ -297,7 +299,7 @@ export function buildForestDw3(): BiomeView {
     light: { sky: 0xf2fbff, ground: 0x7c8a48, hemi: 1.05, sun: 0xfff8e6, sunIntensity: 1.6 },
     update(_time, camPos, target) {
       near.position.set(camPos.x, 0, camPos.z); far.position.set(camPos.x, 0, camPos.z);
-      pineFade.update(camPos, target);
+      if (pineFade.update(camPos, target)) pineInk.update();
       for (const f of borderFades) f.update(camPos, target);
     },
     dispose() { bag.dispose(); },

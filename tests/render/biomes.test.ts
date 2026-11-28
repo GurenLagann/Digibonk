@@ -336,8 +336,8 @@ test('biomeForPhase: ciclo de 4 (fase 6 = DW3, não DW1 duas vezes)', () => {
 
 // ───────────── low-poly estilizado: contorno, sem textura de foto, cor por instância ─────────────
 /** objetos que colidem e recebem contorno `<nome>-ink` (a copa/tanque/engrenagem de CROWN é conferida à parte) */
-const INKED: Record<BiomeId, string[]> = { 'floresta-dw1': ['tree-trunk', 'rock'], 'floresta-dw3': [], fabrica: [], nucleo: [] };
-const LOWPOLY: BiomeId[] = ['floresta-dw1'];
+const INKED: Record<BiomeId, string[]> = { 'floresta-dw1': ['tree-trunk', 'rock'], 'floresta-dw3': ['pine-trunk', 'metal-box', 'metal-pipe'], fabrica: [], nucleo: [] };
+const LOWPOLY: BiomeId[] = ['floresta-dw1', 'floresta-dw3'];
 
 test.each(LOWPOLY)('%s: objetos que colidem têm contorno e nenhum usa textura de foto', id => {
   const b = buildBiome(id);
@@ -365,5 +365,11 @@ test('Floresta DW1: cogumelos coloridos em moitinhas', () => {
   expect(cap.count).toBeGreaterThan(50);
   expect(cap.instanceColor).not.toBeNull();
   expect((b.group.getObjectByName('decor-mushroom-stem') as THREE.InstancedMesh).count).toBe(cap.count);
+  b.dispose();
+});
+
+test('Floresta DW3: caixas de metal com cor por instância', () => {
+  const b = buildBiome('floresta-dw3');
+  expect((b.group.getObjectByName('metal-box') as THREE.InstancedMesh).instanceColor).not.toBeNull();
   b.dispose();
 });
