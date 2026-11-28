@@ -134,7 +134,8 @@ export class FadeCrowns {
     }
   }
 
-  update(cam: THREE.Vector3, target: THREE.Vector3) {
+  /** devolve true quando alguma copa trocou entre opaca e transparente */
+  update(cam: THREE.Vector3, target: THREE.Vector3): boolean {
     let changed = false;
     this.crowns.forEach((c, i) => {
       const near = Math.abs(c.x - target.x) < this.reach && Math.abs(c.z - target.z) < this.reach;
@@ -142,6 +143,7 @@ export class FadeCrowns {
       if (s !== this.state[i]) { this.state[i] = s; changed = true; }
     });
     if (changed) this.write();
+    return changed;
   }
 }
 
@@ -180,4 +182,50 @@ export function flatDecals(height: HeightFn, mats: THREE.Matrix4[], half = 0.5):
     m.decompose(dp, dq, ds); de.setFromQuaternion(dq, 'YXZ');
     return isFlat(height, dp.x, dp.z, ds.x * half, ds.z * half, de.y);
   });
+}
+
+// ───────────────────────────── low-poly: contorno e cor por instância ─────────────────────────────
+/** casca de contorno: cópia da forma escalada `k` em torno do centro da caixa (usar com inkMaterial) */
+export function hull(bag: Bag, geo: THREE.BufferGeometry, k = 1.07): THREE.BufferGeometry {
+  const g = geo.clone();
+  g.computeBoundingBox();
+  const c = g.boundingBox!.getCenter(new THREE.Vector3());
+  g.translate(-c.x, -c.y, -c.z).scale(k, k, k).translate(c.x, c.y, c.z);
+  return bag.geo(g);
+}
+
+/** contorno "inverted hull": só a face de trás, cor quase preta do bioma */
+export function inkMaterial(bag: Bag, color = 0x14240f): THREE.MeshBasicMaterial {
+  return bag.mat(new THREE.MeshBasicMaterial({ color, side: THREE.BackSide }));
+}
+
+/** pinta cada instância com fn(i) */
+export function colorsAt(mesh: THREE.InstancedMesh, fn: (i: number) => THREE.Color): THREE.InstancedMesh {
+  for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, fn(i));
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  return mesh;
+}
+
+/** cor `base` com tom e brilho variando por índice (determinístico): cópias não parecem carimbo */
+export function tint(base: number, i: number, dh = 0.03, dl = 0.06): THREE.Color {
+  const hsl = new THREE.Color(base).getHSL({ h: 0, s: 0, l: 0 });
+  return new THREE.Color().setHSL((hsl.h + Math.sin(i * 12.9898) * dh + 1) % 1, hsl.s, Math.min(1, Math.max(0, hsl.l + Math.sin(i * 78.233) * dl)));
+}
+
+/** contorno das peças de um FadeCrowns: acompanha só as opacas (a transparente fica sem contorno) */
+export class InkCrowns {
+  readonly mesh: THREE.InstancedMesh;
+  constructor(bag: Bag, name: string, geo: THREE.BufferGeometry, mat: THREE.Material, private fade: FadeCrowns, k = 1.06) {
+    this.mesh = bag.inst(new THREE.InstancedMesh(hull(bag, geo, k), mat, Math.max(1, fade.opaque.instanceMatrix.count)));
+    this.mesh.name = name;
+    this.update();
+  }
+  update() {
+    const src = this.fade.opaque;
+    this.mesh.instanceMatrix.array.set(src.instanceMatrix.array.subarray(0, src.count * 16));
+    this.mesh.count = src.count;
+    this.mesh.visible = src.count > 0;
+    this.mesh.boundingSphere = null; this.mesh.boundingBox = null;
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
 }
