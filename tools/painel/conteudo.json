@@ -168,6 +168,13 @@
       "t": "Builds e Digimon Analyzer",
       "p": "★/✕ por parceiro no level up (até 4 de cada; ★ dobra o peso, ✕ tira do sorteio), caminho de digievolução que orienta painel, cartas e tela de evolução, e o Digimon Analyzer com as formas das linhas dos parceiros.",
       "f": "plans/2026-11-20-digibonk-plano-11-builds-e-analyzer.md"
+    },
+    {
+      "n": "Visual",
+      "d": "28/11",
+      "t": "Objetos do cenário em low-poly",
+      "p": "Árvores, pedras, pinheiros, tanques, máquinas, engrenagens e decoração dos 4 biomas sem textura de foto: faces chapadas, cor variando por cópia e contorno escuro. Cogumelos novos na Floresta DW1; tanques em dois tons na Fábrica; Núcleo mais legível.",
+      "f": "plans/2026-11-28-digibonk-objetos-lowpoly.md"
     }
   ],
   "proximos": [
