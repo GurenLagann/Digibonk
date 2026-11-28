@@ -85,9 +85,15 @@ test.each(IDS)('%s: decoração afastada ≥ 2 dos obstáculos e igual a cada mo
   const pa = pos(a);
   expect(pa.length).toBeGreaterThan(50);
   expect(pos(b)).toEqual(pa);
-  for (const [x, z] of pa) for (const o of MAP_OBSTACLES) expect(Math.hypot(o.x - x, o.z - z) - o.r).toBeGreaterThanOrEqual(2);
+  // um expect por regra: um por par decoração × obstáculo deixava o teste lento a ponto de estourar o timeout sob carga
+  let folga = Infinity, pior: [number, number] = [0, 0];
+  for (const [x, z] of pa) for (const o of MAP_OBSTACLES) {
+    const d = Math.hypot(o.x - x, o.z - z) - o.r;
+    if (d < folga) { folga = d; pior = [x, z]; }
+  }
+  expect(folga, `decoração em (${pior}) perto demais de um obstáculo`).toBeGreaterThanOrEqual(2);
   // ponto de nascimento (0,0) livre: nada de toco/moita debaixo do parceiro
-  for (const [x, z] of pa) expect(Math.hypot(x, z)).toBeGreaterThanOrEqual(4);
+  expect(Math.min(...pa.map(([x, z]) => Math.hypot(x, z)))).toBeGreaterThanOrEqual(4);
   a.dispose(); b.dispose();
 });
 
